@@ -1,0 +1,22 @@
+# The whole deployment: the app, and Caddy in front of it for HTTPS.
+# Values come from .env on the server; see .env.example.
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:?}
+      ACCESS_CODE: ${ACCESS_CODE:?}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-5}
+    volumes: [data:/data]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?} --to app:3000
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+volumes:
+  data:
+  caddy:

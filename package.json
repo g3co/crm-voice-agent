@@ -1,0 +1,31 @@
+{
+  "name": "crm-voice-agent",
+  "version": "1.0.0",
+  "description": "A voice guide that creates a contact in EspoCRM through a real browser",
+  "scripts": {
+    "test": "npm run -s test:server && npm run -s test:crm && npm run -s test:agent && npm run -s test:cases && npm run -s test:voice",
+    "typecheck": "tsc",
+    "check-secrets": "sh scripts/check-secrets.sh --history",
+    "test:crm": "node --import tsx --test test/crm.test.ts",
+    "test:agent": "set -a; [ ! -f .env ] || . ./.env; set +a; node --import tsx --test test/agent.test.ts",
+    "start": "set -a; [ ! -f .env ] || . ./.env; set +a; node --import tsx src/server.ts",
+    "test:voice": "set -a; [ ! -f .env ] || . ./.env; set +a; node --import tsx --test test/voice.test.ts",
+    "test:server": "set -a; [ ! -f .env ] || . ./.env; set +a; node --import tsx --test test/server.test.ts",
+    "test:cases": "set -a; [ ! -f .env ] || . ./.env; set +a; node --import tsx --test test/cases.test.ts",
+    "test:acceptance": "set -a; [ ! -f .env ] || . ./.env; set +a; node --import tsx --test test/acceptance.test.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
+    "undici": "^8.14.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2"
+  },
+  "private": true
+}

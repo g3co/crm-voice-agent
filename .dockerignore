@@ -1,0 +1,12 @@
+.env
+.env.*
+*.pem
+*.key
+.git
+node_modules
+dist
+logs
+test-results
+HANDOFF.md
+task.md
+.private-words
