@@ -4,6 +4,8 @@ A voice guide that operates a real CRM in front of you. You talk to it in Englis
 
 It works only through the CRM's user interface, not its API.
 
+Decisions, measurements and known weaknesses are in the [technical notes (PDF)](docs/technical-notes.pdf).
+
 ## How it works
 
 ```

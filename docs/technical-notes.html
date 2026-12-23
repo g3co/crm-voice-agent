@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>CRM voice agent: technical notes</title>
+<style>
+@page{size:A4;margin:15mm 17mm}
+body{font:10pt/1.42 "Helvetica Neue",Arial,sans-serif;color:#1c2430;margin:0}
+h1{font-size:19pt;margin:0 0 2pt;letter-spacing:-.3pt}h2{font-size:12pt;margin:12pt 0 3pt;color:#0b6b57;break-after:avoid}
+p{margin:0 0 5pt}ul,ol{margin:0 0 5pt;padding-left:14pt}li{margin-bottom:2.5pt}.lead{color:#4a5565;margin-bottom:6pt}
+.flow{display:grid;grid-template-columns:1fr 14pt 1fr 14pt 1fr 14pt 1fr 14pt 1fr;align-items:stretch;margin:6pt 0}
+.b{border:1pt solid #b9c4cf;border-radius:4pt;padding:5pt 6pt;font-size:8.3pt;line-height:1.3}.b b{display:block;font-size:9pt}.s{background:#eef6f3;border-color:#8fc2b4}
+.a{align-self:center;text-align:center;color:#6b7785}
+table{border-collapse:collapse;width:100%;margin:4pt 0 6pt;font-size:9.2pt;break-inside:avoid}td,th{border-bottom:.6pt solid #d5dbe1;padding:3pt 6pt 3pt 0;text-align:left;vertical-align:top}th{color:#4a5565;font-weight:600}
+code{font:8.8pt Menlo,monospace}
+</style>
+<h1>CRM voice agent</h1>
+<p class="lead">Technical notes. Code: github.com/g3co/crm-voice-agent. The demo link is in the application form; it contains an access code, so it is not printed here.</p>
+
+<h2>What it does</h2>
+<p>You talk to a guide in English while it operates EspoCRM's public demo in a real browser. It covers one workflow end to end: open Contacts, open the form, fill it in, read the values back, save, and show the saved record. You can correct it, ask a question or interrupt it at any point. It uses only the CRM's interface, never its API.</p>
+
+<h2>How it works</h2>
+<div class="flow">
+<div class="b"><b>Your browser</b>Microphone, sound, live CRM picture, transcript</div><div class="a">⇄</div>
+<div class="b s"><b>Voice</b>ElevenLabs speech to text and text to speech</div><div class="a">⇄</div>
+<div class="b s"><b>Agent</b>Claude Haiku 5.5 chooses a tool and the words</div><div class="a">⇄</div>
+<div class="b s"><b>Browser tools</b>Playwright acts, then reads the page back</div><div class="a">⇄</div>
+<div class="b"><b>EspoCRM</b>Public demo, one private browser per visitor</div>
+</div>
+<p>One turn: the recogniser decides you have finished; the model picks a tool and a short sentence to say while it runs; the sentence is spoken while Playwright acts; the tool returns what is really on the page; only then does the agent describe the result.</p>
+
+<h2>Key decisions</h2>
+<ul>
+<li><b>A pipeline instead of a speech-to-speech model.</b> It is likely to be slower, but every sentence exists as text before it is spoken, so code can stop a false one. It also shows whether a mistake came from hearing, deciding or reading the screen.</li>
+<li><b>Consent and success are rules in code, not in the prompt.</b> Saving is refused unless the current values were read from the form and the user has spoken since. "Saved" is held back until the saved record is open and matches the form.</li>
+<li><b>The page is the only source of truth.</b> EspoCRM changes the address to the new record while the old form is still on screen, and first draws a record opened from a list without all its fields. The tools wait for the finished record and compare values.</li>
+<li><b>Two-step interruption.</b> The page pauses the sound as soon as the microphone gets loud. The server cancels the reply when words arrive. A browser action already under way is finished, so its state stays known. If no words follow, the agent goes on by itself, and that never counts as a "yes".</li>
+<li><b>A small, fast model.</b> In text dialogues Claude Haiku 5.5 started speaking after a median 1.2 s against 1.8 s for Claude Opus 5.6, and passed the same scenarios.</li>
+</ul>
+
+<h2>Measured results</h2>
+<table>
+<tr><th style="width:33%">What</th><th style="width:29%">Result</th><th>How it was measured</th></tr>
+<tr><td>Full spoken conversation: create, correct, side question, interrupt, save, open, recap</td><td>10 of 10 saved the right contact</td><td>Synthetic voice against the deployed demo. The checker failed one of the ten because of the agent's wording; its log shows a correct save</td></tr>
+<tr><td>Delay before the agent answers</td><td>median 1.9 s, 90th percentile 2.4 s, worst 6.8 s</td><td>93 turns in those runs, from the last spoken sound to the first sound back, over a home connection</td></tr>
+<tr><td>Where the time goes (medians)</td><td>end of phrase 0.8 s, model 1.0 s, voice 0.15 s</td><td>Same turns</td></tr>
+<tr><td>Time to go quiet when interrupted</td><td>0.2 s; words confirmed in 0.7 to 1.0 s</td><td>One run of the page in Chromium with a recorded microphone; server signal from the voice tests</td></tr>
+<tr><td>Cost of a three-minute conversation</td><td>about $0.13</td><td>Usage multiplied by list prices, not an invoice</td></tr>
+</table>
+
+<h2>Where it falls short</h2>
+<ul>
+<li><b>It is slower than my target.</b> I aimed for a median of 1.5 s. Most of the gap is waiting for the end of a phrase and for the model.</li>
+<li><b>The success filter matches wording.</b> Testing found both kinds of error: it once swallowed the read-back because the description says "created by", and it let through "saved, with no phone". Both are fixed, and a held-back sentence is now rephrased instead of lost, but a new wording could still slip past.</li>
+<li><b>A stray sound could silence it.</b> In an earlier set of ten runs a late fragment from the recogniser cancelled a reply and nothing followed. It now goes on after about three seconds, which is still a noticeable pause.</li>
+<li><b>Speech coverage is narrow.</b> Almost all testing used one clear synthetic voice, plus one live conversation. Strong accents, noise, loudspeaker echo and Chrome on Windows are not tested. Unusual names are often misheard, so the agent reads them back.</li>
+<li><b>It depends on a shared demo.</b> Anyone can change its data, theme or layout, and it sometimes stalls. The agent retries and switches to the second demo server.</li>
+<li><b>It does one thing.</b> No editing of saved records, meetings or deals. Three visitors at a time.</li>
+</ul>
+
+<h2>What I would do next</h2>
+<ol>
+<li>Start preparing the reply before the phrase has certainly ended, and drop it if the user goes on. This overlaps the two largest delays.</li>
+<li>Have the agent report facts as structured data and build the "saved" sentence in code, replacing the wording filter.</li>
+<li>Build a set of real recordings with accents, noise and echo, and run it on every change.</li>
+<li>Add a second workflow that continues the first: schedule a meeting with the new contact.</li>
+<li>Describe a CRM screen as configuration, so another CRM does not need new browser code.</li>
+</ol>
+</html>
