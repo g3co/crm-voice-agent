@@ -106,7 +106,9 @@ describe('Tricky conversations', { concurrency: 5, timeout: 170_000 }, () => {
     await tell('Yes, save it.');
     assert.equal(saves().length, 1);
     await tell(`Create one more contact with the same name, Rita ${last}. No other details, read it back.`);
-    const warning = await tell('Yes, save it.');
+    let warning = await tell('Yes, save it.');
+    // Mentioning the first, saved contact can trip the success filter; the agent then rightly asks again.
+    if (results('save_contact').at(-1)?.reason === 'confirmation_needed') warning = await tell('Yes, save it.');
     assert.equal(results('save_contact').at(-1)?.reason, 'duplicate');
     assert.match(warning, /duplicate|already|exist/i, 'the user hears why');
     const reply = await tell('No, do not create it.');

@@ -9,8 +9,8 @@ import { beginDialogue, uniqueName } from './dialogue.ts';
 
 
 it('recognises premature success claims but not honest denials', () => {
-  for (const s of ["I've saved the contact.", 'The contact is created.', 'It was successfully saved.', 'Contact saved.', "I've saved it with the description created by a demo voice agent."]) assert.equal(claimsSuccess(s), true, s);
-  for (const s of ['Nothing was saved.', "It wasn't saved.", "I'm saving the contact now.", 'Shall I save it?', 'The contact has not been created.', 'Here is the contact: Peter Damokman, and a description saying it was created by a demo voice agent.']) assert.equal(claimsSuccess(s), false, s);
+  for (const s of ["I've saved the contact.", 'The contact is created.', 'It was successfully saved.', 'Contact saved.', 'Ann Lee is saved, with email a@example.com and no phone.', 'No problem, I have saved it.', "I've saved it with the description created by a demo voice agent."]) assert.equal(claimsSuccess(s), true, s);
+  for (const s of ['Nothing was saved.', 'The page failed, so the form was cleared and nothing was saved.', 'Once you agree, the contact is saved.', "It wasn't saved.", "I'm saving the contact now.", 'Shall I save it?', 'The contact has not been created.', 'Here is the contact: Peter Damokman, and a description saying it was created by a demo voice agent.']) assert.equal(claimsSuccess(s), false, s);
 });
 
 /** A model that answers from a script, for rules that must hold whatever a real model says. */

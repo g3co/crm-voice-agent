@@ -71,14 +71,17 @@ const TOOLS: Anthropic.Tool[] = [
 
 // Sentences claiming the contact exists, e.g. "I've saved it", "The contact is created".
 const SUCCESS_CLAIM = /\b(i|i've|i have|we|we've|is|it's|was|been|successfully|now|contact) (just |now |successfully |already |been )*(saved|created)\b/i;
-const NOT_A_CLAIM = /n't\b|\b(not|nothing|no|none|never|once|after|before|until|when|if|will|would|should|can|to be)\b|\?/i;
+// A condition or a question covers the whole sentence; a denial only its own clause:
+// "Ann is saved, with no phone" is still a claim.
+const CONDITION = /\b(once|after|before|until|when|if)\b|\?/i;
+const DENIAL = /n't\b|\b(not|nothing|no|none|never|will|would|should|can|to be)\b/i;
 
 // The default description contains "created", so reading it back is not a claim.
 const DESCRIPTION_READ_BACK = /\b(it )?(was |is )?created by (a|the|this|our) (demo )?voice agent\b/gi;
 
 export const claimsSuccess = (sentence: string) => {
   const rest = sentence.replace(DESCRIPTION_READ_BACK, '');
-  return SUCCESS_CLAIM.test(rest) && !NOT_A_CLAIM.test(rest);
+  return !CONDITION.test(rest) && rest.split(/[,;:]/).some((clause) => SUCCESS_CLAIM.test(clause) && !DENIAL.test(clause));
 };
 
 export const DEFAULT_MODEL = 'claude-haiku-5-5';
